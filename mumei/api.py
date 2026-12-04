@@ -7,6 +7,7 @@ GET /api/analyze?event=<id>     出来事を GaranAI でその場で検索して
 GET /api/analyze?q=...&si=&un=  任意のクエリで分析
 GET /api/demo                   架空のサンプル記事で分析（GaranAI を使わない）
 GET /api/compare?q=&from=&to=&outlets=   shell（画面の側）の形式で返す。demo=1 で架空サンプル
+POST /api/compare/csv           手元の CSV で動作確認（保存しない）
 GET /                           画面（shell/index.html に bridge.js を差し込んで返す）
 GET /classic                    旧画面（mumei/static/index.html）
 """
@@ -28,6 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from .analyze import analyze_articles, analyze_event
 from .demo_data import sample_articles
 from .garanai import GaranaiClient, GaranaiError
+from .csv_input import articles_from_csv, query_from_csv
 from .shell_adapter import period_to_range, to_shell
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,6 +127,20 @@ def compare(
     except httpx.HTTPError as e:
         raise HTTPException(502, f"GaranAI に接続できません（{type(e).__name__}）。.env の GARANAI_API_BASE を確認してください")
     return to_shell(res, q, period, max_outlets=outlets)
+
+
+@app.post("/api/compare/csv")
+async def compare_csv(request: Request, outlets: int = Query(6, ge=2, le=6)):
+    """手元の CSV（本文つき）で動作確認する。受け取った CSV はその場で分析するだけで保存しない。"""
+    raw = await request.body()
+    if len(raw) > 5_000_000:
+        raise HTTPException(413, "CSV が大きすぎます（5MB まで）")
+    text = raw.decode("utf-8-sig", errors="replace")
+    arts = articles_from_csv(text, max_articles=outlets)
+    if not arts:
+        raise HTTPException(400, "CSV から記事を読み取れませんでした（列名を確認してください）")
+    res = analyze_articles(arts)
+    return to_shell(res, query_from_csv(text), None, max_outlets=outlets)
 
 
 @app.get("/", response_class=HTMLResponse)

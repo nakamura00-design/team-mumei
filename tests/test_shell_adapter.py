@@ -54,3 +54,16 @@ def test_routes():
     assert c.get("/bridge.js").status_code == 200
     assert c.get("/api/compare?demo=1&outlets=4").json()["outlets"].__len__() == 4
     assert c.get("/api/compare").status_code == 400
+
+
+def test_compare_csv_route():
+    # 架空の記事だけで作った CSV
+    rows = ['"新聞社","区分","内容","掲載日","記事タイトル","URL","類似度","入力文"']
+    for a in sample_articles()[:4]:
+        from mumei.framing import dicts
+        name = dicts.holder_name(a.hid)
+        rows.append(f'"{name}","本文","{a.body}","2026-07-05","{a.title}","{a.url}","1.0","見浦川の氾濫"')
+    c = TestClient(app)
+    d = c.post("/api/compare/csv", content="\n".join(rows).encode(), headers={"Content-Type": "text/csv"}).json()
+    assert d["query"] == "見浦川の氾濫" and len(d["outlets"]) >= 3 and d["coreFacts"]
+    assert c.post("/api/compare/csv", content=b"a,b\n1,2").status_code == 400

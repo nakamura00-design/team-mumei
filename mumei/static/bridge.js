@@ -18,7 +18,9 @@
 
   const demoLink = document.createElement("p");
   demoLink.className = "muted";
-  demoLink.innerHTML = '<a href="/?demo=1">架空のサンプル記事で試す</a>（GaranAI を使いません）';
+  demoLink.innerHTML = '<a href="/?demo=1">架空のサンプル記事で試す</a>（GaranAI を使いません）'
+    + ' ／ <label style="cursor:pointer;text-decoration:underline">CSV で試す<input type="file" id="mumei-csv" accept=".csv,text/csv" hidden></label>'
+    + '（手元の CSV をその場で分析。保存しません）';
   const err = document.getElementById("nc-error");
   err.parentNode.insertBefore(demoLink, err.nextSibling);
 
@@ -46,6 +48,27 @@
       NC.showError(e.message);
     }
   }
+
+  async function loadCsv(file) {
+    showWarnings([]);
+    NC.showLoading(`${file.name} を分析しています…`);
+    try {
+      const res = await fetch("/api/compare/csv?outlets=6", {
+        method: "POST", headers: { "Content-Type": "text/csv" }, body: await file.text(),
+      });
+      const d = await res.json().catch(() => ({ detail: `エラー ${res.status}` }));
+      if (!res.ok) throw new Error(d.detail || `エラー ${res.status}`);
+      NC.render(d);
+      showWarnings((d.mumei && d.mumei.warnings) || []);
+    } catch (e) {
+      NC.showError(e.message);
+    }
+  }
+  document.getElementById("mumei-csv").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) loadCsv(f);
+    e.target.value = "";
+  });
 
   NC.onSearch = ({ query, period, outlets }) => {
     const p = new URLSearchParams({ q: query, from: period.from, to: period.to, outlets: String(outlets) });

@@ -50,7 +50,7 @@ def analyze_articles(articles: list[Article], embedder: Optional[Embedder] = Non
     E = emb.encode([s.norm for s in sents])
 
     # ④ 対応付け → ⑤ ガード → ⑥ FU と論点
-    acfg = align_mod.AlignConfig(floor_hi=emb.floor_hi, floor_lo=emb.floor_lo)
+    acfg = align_mod.AlignConfig(floor_hi=emb.floor_hi, floor_lo=emb.floor_lo, cap=getattr(emb, "cap", 0.06))
     edges, th = align_mod.align(body, E, acfg)
     edges, unlinked = apply_guards(edges, {s.sid: s.text for s in body})
     ucfg = UnitConfig(tau_merge=th["tau_lo"], tau_topic=emb.floor_topic)

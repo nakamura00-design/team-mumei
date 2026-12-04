@@ -22,6 +22,7 @@ os.environ.setdefault("MUMEI_EMBEDDER", "ruri")
 import numpy as np  # noqa: E402
 
 from mumei.analyze import analyze_articles, drop_date_outliers  # noqa: E402
+from mumei.csv_input import articles_from_csv  # noqa: E402
 from mumei.demo_data import sample_articles  # noqa: E402
 from mumei.framing import dicts  # noqa: E402
 from mumei.models import Chunk  # noqa: E402
@@ -32,22 +33,7 @@ from mumei.pipeline.syndication import assign_voices  # noqa: E402
 
 
 def load_csv(path: str):
-    name2hid = {v["name"]: k for k, v in dicts.holders().items()}
-    chunks = []
-    with open(path, encoding="utf-8-sig") as f:
-        for r in csv.DictReader(f):
-            if r.get("区分", "本文") != "本文":
-                continue
-            body = r.get("内容") or r.get("本文") or ""
-            pub = r.get("掲載日") or r.get("掲載日時") or ""
-            if pub and "T" not in pub:
-                pub += "T00:00:00+09:00"
-            for part in re.split(r"\n\s*\n", body):
-                if part.strip():
-                    chunks.append(Chunk(part.strip(), r.get("記事タイトル") or r.get("タイトル"), pub or None,
-                                        r["新聞社"], r.get("URL"), name2hid.get(r["新聞社"], r["新聞社"]),
-                                        float(r.get("類似度") or r.get("関連度") or 0)))
-    return select_articles(build_articles(chunks))
+    return articles_from_csv(Path(path).read_text(encoding="utf-8-sig"))
 
 
 def main() -> None:

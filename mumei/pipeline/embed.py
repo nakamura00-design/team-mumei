@@ -34,9 +34,11 @@ def _l2(x: np.ndarray) -> np.ndarray:
 
 class RuriEmbedder:
     name = "ruri-v3"
-    floor_hi = 0.86
-    floor_lo = 0.78
-    floor_topic = 0.80
+    # 実データ（2026-12-04 確認）: 同じ事実のペアは 0.896 以上、無関係なペアは 0.866 以下だった
+    floor_hi = 0.88
+    floor_lo = 0.86
+    floor_topic = 0.87
+    cap = 0.01   # パーセンタイルでしきい値を引き上げる幅の上限（転載で分布が上に偏るため小さく）
 
     def __init__(self, model_name: str | None = None, prefix: str | None = None, device: str | None = None):
         from sentence_transformers import SentenceTransformer  # 遅延 import
@@ -58,6 +60,7 @@ class CharNgramEmbedder:
     """入力文だけで TF-IDF を学習する簡易埋め込み。言い換えには弱いが、モデルなしで動く。"""
 
     name = "char-ngram"
+    cap = 0.06
     # 文字 n-gram は言い換えに弱く値が低めに出るので、下限も低くする（相互最近傍で誤対応を抑える）
     floor_hi = 0.25
     floor_lo = 0.18
