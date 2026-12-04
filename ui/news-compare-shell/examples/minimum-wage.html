@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>見本：最低賃金の引き上げ｜ニュース比べ読み</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main class="wrap">
+  <h1 class="app-title">ニュース比べ読み</h1>
+  <form id="nc-form" class="search" novalidate>
+    <label class="sr-only" for="nc-query">調べたい出来事</label>
+    <input type="text" id="nc-query" maxlength="500" placeholder="最低賃金の引き上げ" autocomplete="off">
+    <label class="sr-only" for="nc-period">期間</label>
+    <select id="nc-period">
+      <option value="7">1週間</option>
+      <option value="30" selected>1か月</option>
+      <option value="90">3か月</option>
+      <option value="custom">期間を指定</option>
+    </select>
+    <span class="custom" id="nc-custom">
+      <label class="sr-only" for="nc-from">開始日</label><input type="date" id="nc-from">
+      <span class="muted">〜</span>
+      <label class="sr-only" for="nc-to">終了日</label><input type="date" id="nc-to">
+    </span>
+    <label class="sr-only" for="nc-outlets">比べる社の数</label>
+    <select id="nc-outlets">
+      <option value="2">2社</option><option value="3">3社</option><option value="4" selected>4社</option><option value="5">5社</option><option value="6">6社</option>
+    </select>
+    <button type="submit" class="btn-primary">比べる</button>
+  </form>
+  <p class="form-error" id="nc-error" role="alert"></p>
+
+  <div id="result" aria-live="polite"></div>
+
+  <p class="footer">データ提供：GaranAI ／ 各記事の出典は記事ごとに表示 ／ 取得データは保存しません</p>
+</main>
+
+<!--
+  ここにシステム側が JSON を入れる（形は README.md の「データの形」）。
+  空のままなら初期画面になる。
+  JSON の中の "</" は "<\/" に置き換えて入れること（script タグが途中で閉じないように）。
+-->
+<script type="application/json" id="news-data">
+{
+  "query": "最低賃金の引き上げ",
+  "period": {
+    "from": "2026-11-04",
+    "to": "2026-12-04"
+  },
+  "fetchedAt": "2026-12-04T15:30:00+09:00",
+  "event": {
+    "id": "evt-0001",
+    "title": "最低賃金、全国平均で過去最大の引き上げへ"
+  },
+  "oneLine": "どの社も上げ幅は伝えた。重きを置いたのは「企業の負担」と「働く人の暮らし」で分かれた。",
+  "coreFacts": [
+    "過去最大の上げ幅",
+    "都道府県ごとに決まる",
+    "10月ごろから適用"
+  ],
+  "topicSummary": "4社とも、決まった金額を伝えた。A社とC社は企業の負担に、B社とD社は働く人の声に触れた。物価との関係は、C社以外の3社が取り上げた。",
+  "outlets": [
+    {
+      "id": "A",
+      "name": "A社",
+      "focus": "企業の負担",
+      "summary": "中小企業の人件費が増える点を中心に伝えた。価格転嫁の難しさにも触れた。",
+      "articles": [
+        {
+          "number": 1,
+          "title": "最低賃金、過去最大の上げ幅に",
+          "publishedAt": "2026-11-20T08:00:00+09:00",
+          "sourceName": "A新聞",
+          "sourceUrl": "https://example.com/a/1"
+        },
+        {
+          "number": 2,
+          "title": "中小企業、人件費増に悩み",
+          "publishedAt": "2026-12-03T09:00:00+09:00",
+          "sourceName": "A新聞",
+          "sourceUrl": "https://example.com/a/2"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "B社",
+      "focus": "働く人の暮らし",
+      "summary": "パートで働く人の受け止めを紹介した。物価高の中での賃上げとして伝えた。",
+      "articles": [
+        {
+          "number": 3,
+          "title": "時給アップ、パートの声は",
+          "publishedAt": "2026-11-27T18:30:00+09:00",
+          "sourceName": "B新聞",
+          "sourceUrl": "https://example.com/b/3"
+        },
+        {
+          "number": 4,
+          "title": "物価高と賃上げ、家計への影響",
+          "publishedAt": "2026-12-04T06:10:00+09:00",
+          "sourceName": "Bデジタル",
+          "sourceUrl": null
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "C社",
+      "focus": "制度と地域差",
+      "summary": "決まり方の仕組みと、都道府県ごとの差を整理した。国の支援策にも触れた。",
+      "articles": [
+        {
+          "number": 5,
+          "title": "最低賃金、都道府県で差",
+          "publishedAt": "2026-11-21T07:00:00+09:00",
+          "sourceName": "C通信",
+          "sourceUrl": "https://example.com/c/5"
+        },
+        {
+          "number": 6,
+          "title": "審議会が目安を示すまで",
+          "publishedAt": "2026-11-26T12:00:00+09:00",
+          "sourceName": "C通信",
+          "sourceUrl": "https://example.com/c/6"
+        },
+        {
+          "number": 7,
+          "title": null,
+          "publishedAt": "2026-12-02T20:00:00+09:00",
+          "sourceName": "C通信",
+          "sourceUrl": "https://example.com/c/7"
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "D社",
+      "focus": "地元への影響",
+      "summary": "県内の金額と、地域の店で働く人の声を中心に伝えた。",
+      "articles": [
+        {
+          "number": 8,
+          "title": "県内の最低賃金、初の大台に",
+          "publishedAt": "2026-11-28T10:00:00+09:00",
+          "sourceName": "D日報",
+          "sourceUrl": "https://example.com/d/8"
+        },
+        {
+          "number": 9,
+          "title": "商店街「人件費が重い」",
+          "publishedAt": null,
+          "sourceName": "D日報",
+          "sourceUrl": "https://example.com/d/9"
+        }
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "label": "決まった金額",
+      "notes": {
+        "A": {
+          "text": "全国平均の上げ幅を見出しで伝えた",
+          "evidence": [
+            1
+          ]
+        },
+        "B": {
+          "text": "過去最大の上げ幅と紹介",
+          "evidence": [
+            3
+          ]
+        },
+        "C": {
+          "text": "金額の移り変わりを図で説明",
+          "evidence": [
+            5
+          ]
+        },
+        "D": {
+          "text": "県内の金額を中心に紹介",
+          "evidence": [
+            8
+          ]
+        }
+      }
+    },
+    {
+      "label": "物価との関係",
+      "notes": {
+        "A": {
+          "text": "物価に追いつくかの見通し",
+          "evidence": [
+            1
+          ]
+        },
+        "B": {
+          "text": "物価高の中での賃上げ",
+          "evidence": [
+            4
+          ]
+        },
+        "D": {
+          "text": "生活費の上昇",
+          "evidence": [
+            9
+          ]
+        }
+      }
+    },
+    {
+      "label": "中小企業の負担",
+      "notes": {
+        "A": {
+          "text": "人件費の増加と価格転嫁の難しさ",
+          "evidence": [
+            2
+          ]
+        },
+        "C": {
+          "text": "国の支援策の中身",
+          "evidence": [
+            7
+          ]
+        }
+      }
+    },
+    {
+      "label": "働く人の声",
+      "notes": {
+        "B": {
+          "text": "パートで働く人の受け止め",
+          "evidence": [
+            3
+          ]
+        },
+        "D": {
+          "text": "地元の店で働く人の声",
+          "evidence": [
+            9
+          ]
+        }
+      }
+    },
+    {
+      "label": "地域差",
+      "notes": {
+        "C": {
+          "text": "都道府県ごとの差を整理",
+          "evidence": [
+            5
+          ]
+        },
+        "D": {
+          "text": "都市部との差",
+          "evidence": [
+            8
+          ]
+        }
+      }
+    },
+    {
+      "label": "決まり方の仕組み",
+      "notes": {
+        "C": {
+          "text": "審議会が目安を示す流れを説明",
+          "evidence": [
+            6
+          ]
+        }
+      }
+    }
+  ]
+}
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>
