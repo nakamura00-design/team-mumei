@@ -64,6 +64,17 @@ class MockLLM:
     def chat(self, system: str, user: str, max_tokens: int = DEFAULT_MAX_TOKENS) -> str:
         if "検索キーワード" in system:
             return "ダミー 検索語"
+        if "ポッドキャスト" in system:
+            return json.dumps(
+                {
+                    "title": "（ダミー）今日のニュース",
+                    "paragraphs": [
+                        "（ダミー台本）各紙が共通して伝えている出来事の骨格を、ここで読み上げます。",
+                        "（ダミー台本）一部の新聞だけが伝えている内容は、出典を添えてここで紹介します。",
+                    ],
+                },
+                ensure_ascii=False,
+            )
         return json.dumps(
             {
                 "outlets": [
