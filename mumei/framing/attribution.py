@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Optional
 
+from ..nlp import proper_nouns
 from . import dicts
 from .quotes import split_quotes
 
@@ -35,6 +36,10 @@ def _dict():
     verbs = [(stance, v) for stance, vs in d["verbs"].items() for v in vs]
     verbs.sort(key=lambda x: -len(x[1]))
     return d["categories"], verbs
+
+
+def _person_only_label() -> str:
+    return dicts.load("sources").get("person_only", "個人（肩書なし）")
 
 
 def _verb_re() -> str:
@@ -65,11 +70,16 @@ def categorize(speaker: str) -> str:
             pos = speaker.rfind(k)
             if pos < 0:
                 continue
+            # 「市」「県」「相」のような 1 文字の語は、話者句の末尾にあるときだけ数える（「高市氏」の「市」を除く）
+            if len(k) == 1 and pos + 1 != len(speaker):
+                continue
             if c["name"] == "匿名":
                 return "匿名"
             end = pos + len(k)
             if (end, -rank) > (best[0], -best[1]):
                 best = (end, rank, c["name"])
+    if best[2] == "その他" and (re.search(r"(氏|さん)$", speaker) or any(k == "人名" for _, k in proper_nouns(speaker))):
+        return _person_only_label()
     return best[2]
 
 
@@ -88,22 +98,22 @@ def extract(text: str) -> list[SourceResult]:
     vre = _verb_re()
     out: list[SourceResult] = []
 
-    # 1. (話者)は「Q」と(動詞)
-    for m in re.finditer(rf"([^。「」]{{1,40}}?)(?:は|が)、?「Q」(?:と|って)、?[^。「」]{{0,12}}?({vre})", nar):
+    # 1. (話者)は「Q」と(動詞)   ※「は」「が」「も」
+    for m in re.finditer(rf"([^。「」]{{1,40}}?)(?:は|が|も)、?「Q」(?:と|って)、?[^。「」]{{0,12}}?({vre})", nar):
         sp = _clean_speaker(m.group(1))
         out.append(SourceResult(sp, categorize(sp), stance_of(m.group(2)), m.group(2), "quote_after_speaker"))
     # 2. 「Q」と(話者)は(動詞)
     if not out:
-        for m in re.finditer(rf"「Q」と、?([^。「」]{{1,40}}?)(?:は|が)、?[^。「」]{{0,12}}?({vre})", nar):
+        for m in re.finditer(rf"「Q」と、?([^。「」]{{1,40}}?)(?:は|が|も)、?[^。「」]{{0,12}}?({vre})", nar):
             sp = _clean_speaker(m.group(1))
             out.append(SourceResult(sp, categorize(sp), stance_of(m.group(2)), m.group(2), "quote_before_speaker"))
     # 3. (話者)によると
     for m in re.finditer(r"([^。「」、]{1,30}?)(?:によると|によれば|の話では)", nar):
         sp = _clean_speaker(m.group(1))
         out.append(SourceResult(sp, categorize(sp), "中立", None, "according_to"))
-    # 4. 間接話法: 文頭の (話者)は … と(発表した等)
+    # 4. 間接話法・行為: (話者)は … (発表した / 反発を続けている など)。述語は文末付近にあるものだけ
     if not out:
-        m = re.match(rf"^([^。「」]{{1,30}}?)は、?[^。]*と({vre})", nar)
+        m = re.search(rf"([^。「」、]{{1,20}}?)(?:は|も)、?[^。]*?({vre})[^。]{{0,12}}。?$", nar)
         if m:
             sp = _clean_speaker(m.group(1))
             out.append(SourceResult(sp, categorize(sp), stance_of(m.group(2)), m.group(2), "indirect"))

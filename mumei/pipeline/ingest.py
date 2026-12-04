@@ -7,8 +7,13 @@ from typing import Optional
 
 from ..models import Article, Chunk
 from ..nlp import normalize
+from .syndication import containment
 
 MIN_OVERLAP = 8
+# 同じ記事の中で、ほぼ同じ内容のチャンク（語順や言い回しだけ違う）は 1 つにまとめる。
+# 転載検出（5-gram）より言い換えに強い 3-gram で見る
+NEAR_DUP = 0.7
+NEAR_DUP_N = 3
 
 
 def _overlap(a: str, b: str) -> int:
@@ -28,6 +33,8 @@ def merge_chunks(texts: list[str]) -> str:
         if not t:
             continue
         if any(t in p for p in parts):
+            continue
+        if any(containment(t, p, NEAR_DUP_N) >= NEAR_DUP for p in parts):
             continue
         parts = [p for p in parts if p not in t]
         parts.append(t)

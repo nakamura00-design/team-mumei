@@ -102,8 +102,14 @@ function render(d) {
     ? c.diffs.map((x) => `${x.a.join("/")}${x.unit} と ${x.b.join("/")}${x.unit}`).join("、") + `（${c.between.join("・")}）`
     : `否定の有無が異なる（${c.between.join("・")}）`;
 
+  // 0. 警告（別々の出来事が混ざっている、など）
+  let html = (d.warnings || []).length
+    ? `<section style="border-color:var(--warn)"><h2 style="color:var(--warn)">確認してください</h2><ul>${
+        d.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></section>`
+    : "";
+
   // 1. 比較のまとめ
-  let html = `<section><h2>社ごとの違い（分析結果から自動で作成）</h2><ul class="contrasts">${
+  html += `<section><h2>社ごとの違い（分析結果から自動で作成）</h2><ul class="contrasts">${
     d.contrasts.map((c) => `<li>${esc(c)}</li>`).join("") || "<li class='muted'>目立った違いは見つかりませんでした</li>"
   }</ul></section>`;
 

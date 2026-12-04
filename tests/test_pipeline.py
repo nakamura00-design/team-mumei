@@ -81,3 +81,22 @@ def test_output_has_no_article_body():
     for a in arts:
         for s in split_sentences(a.body):
             assert s not in dumped
+
+
+def test_merge_chunks_drops_near_duplicates():
+    a = "昨年11月の首相の答弁を機に、中国は政権の安保政策に強く反発を続けている。"
+    b = "中国は、昨年11月の首相の答弁を機に、政権の安保政策に強く反発を続けている。"
+    assert merge_chunks([a, b]) == a
+
+
+def test_coherence_warnings_for_mixed_events():
+    from mumei.models import Article
+
+    arts = [
+        Article("x1", "h1", "A紙", "u1", "大雨で川が氾濫", "2021-09-18T00:00:00Z", "見浦町で大雨により川が氾濫した。町は避難指示を出した。"),
+        Article("x2", "h2", "B紙", "u2", "減税法案を可決", "2026-11-06T00:00:00Z", "衆院本会議で減税法案が可決された。野党は反対した。"),
+    ]
+    r = analyze_articles(arts, embedder=CharNgramEmbedder())
+    assert any("掲載日" in w for w in r["warnings"])
+    assert any("共通の事実" in w for w in r["warnings"])
+    assert analyze_articles(sample_articles(), embedder=CharNgramEmbedder())["warnings"] == []

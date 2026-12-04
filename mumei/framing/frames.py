@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Optional
 
-from ..nlp import normalize
+from ..nlp import normalize, tokenize
 from ..pipeline.guards import numbers
 from . import attribution, dicts, locality, modality
 
@@ -42,16 +42,47 @@ def _match(when: dict, f: SentenceFeatures) -> bool:
     return True
 
 
+def _token_spans(t: str) -> list[tuple[int, int, str]]:
+    spans, pos = [], 0
+    for tk in tokenize(t):
+        start = t.find(tk.surface, pos)
+        if start < 0:
+            continue
+        spans.append((start, start + len(tk.surface), tk.pos[0]))
+        pos = start + len(tk.surface)
+    return spans
+
+
+def lex_hit(t: str, w: str, spans: list[tuple[int, int, str]]) -> bool:
+    """語 w が、複合語の一部ではない形で t に出てくるか。
+
+    - 語の始まりと終わりが形態素の境界にあること
+    - 語の直後に名詞が続かないこと（「元経済産業相」の「経済」、「生活再建」の「生活」は数えない）
+    """
+    starts = {s for s, _, _ in spans}
+    next_pos = {s: p for s, _, p in spans}
+    i = t.find(w)
+    while i >= 0:
+        j = i + len(w)
+        if i in starts and (j in starts or j == len(t)) and next_pos.get(j) != "名詞":
+            return True
+        i = t.find(w, i + 1)
+    return False
+
+
 def score(text: str, f: SentenceFeatures) -> None:
     t = normalize(text)
+    spans = _token_spans(t)
     for name, spec in _frames().items():
         sc, ev = 0.0, []
         for w, wt in (spec.get("lex") or {}).items():
-            if w in t:
+            if lex_hit(t, w, spans):
                 sc += float(wt)
                 ev.append(w)
+        has_lex = bool(ev)
         for b in spec.get("boosts") or []:
-            if _match(b["when"], f):
+            # standalone でない加点は、そのフレームの語が 1 つ以上ある文にだけ付ける
+            if (has_lex or b.get("standalone")) and _match(b["when"], f):
                 sc += float(b["weight"])
                 ev.append("+" + ",".join(f"{k}" for k in b["when"]))
         if sc > 0:

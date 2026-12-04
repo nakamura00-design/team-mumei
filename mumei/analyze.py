@@ -7,6 +7,7 @@ analyze_event():    GaranAI を都度検索してから analyze_articles() を�
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Optional
 
 from .framing import dicts, frames, locality, profile, salience
@@ -44,7 +45,9 @@ def analyze_articles(articles: list[Article], embedder: Optional[Embedder] = Non
     contrasts = profile.build_contrasts(cards)
 
     name_of = {a.aid: dicts.holder_name(a.hid, a.source) for a in articles}
+    warnings = check_coherence(articles, fus, edges)
     result = {
+        "warnings": warnings,
         "meta": {
             "embedder": emb.name,
             "thresholds": th,
@@ -98,6 +101,40 @@ def analyze_articles(articles: list[Article], embedder: Optional[Embedder] = Non
             "unlinked": unlinked,
         }
     return result
+
+
+MAX_DAY_SPREAD = 14
+
+
+def _parse_dt(s: Optional[str]):
+    if not s:
+        return None
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def check_coherence(articles: list[Article], fus, edges) -> list[str]:
+    """同じ出来事の記事が集まっているかを確認し、怪しければ警告文を返す。"""
+    out = []
+    dts = [d for d in (_parse_dt(a.pub) for a in articles) if d]
+    if len(dts) >= 2:
+        spread = (max(dts) - min(dts)).days
+        if spread > MAX_DAY_SPREAD:
+            out.append(
+                f"記事の掲載日が最大 {spread} 日離れています（{min(dts):%Y-%m-%d}〜{max(dts):%Y-%m-%d}）。"
+                "別々の出来事の記事が混ざっている可能性があります。期間（since / until）で絞ってください。"
+            )
+    if len({a.vid for a in articles}) >= 2 and not any(fu.cls in ("core", "partial") for fu in fus):
+        n_strong = sum(1 for e in edges if e.kind == "strong")
+        out.append(
+            f"共通の事実が見つかりませんでした（強い対応 {n_strong} 件）。"
+            "同じ出来事を報じた記事が集まっていない可能性があります。キーワードや期間を見直してください。"
+        )
+    if len(articles) < 2:
+        out.append("比較できる記事が 2 本未満です。")
+    return out
 
 
 def _matrix(topics, fus, articles) -> dict:

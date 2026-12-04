@@ -16,8 +16,8 @@ def _grams(text: str, n: int = N) -> set[str]:
     return {t[i : i + n] for i in range(max(0, len(t) - n + 1))}
 
 
-def containment(a: str, b: str) -> float:
-    ga, gb = _grams(a), _grams(b)
+def containment(a: str, b: str, n: int = N) -> float:
+    ga, gb = _grams(a, n), _grams(b, n)
     if not ga or not gb:
         return 0.0
     return len(ga & gb) / min(len(ga), len(gb))
