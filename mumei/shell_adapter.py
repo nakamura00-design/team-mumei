@@ -42,26 +42,69 @@ def _core_facts(facts: list[dict]) -> list[str]:
     return out
 
 
+# カードに出す言葉は、専門用語（フレーム名・分類名）ではなく普通の言葉にする
+FRAME_PLAIN = {
+    "責任": "責任の所在",
+    "対立": "対立・批判",
+    "人間的関心": "人々の声・暮らし",
+    "経済的帰結": "経済への影響",
+    "道徳・価値": "価値・倫理",
+    "地域": "地元への影響",
+}
+SOURCE_PLAIN = {
+    "市民・当事者": "住民・当事者の声",
+    "専門家": "専門家の見方",
+    "政府・行政": "行政の発表・説明",
+    "政治家・政党": "政治家の発言",
+    "企業・団体": "企業・団体の声",
+    "外国政府・海外": "海外の反応",
+    "個人（肩書なし）": "個人の発言",
+    "匿名": "関係者の話",
+}
+
+
+def _top(d: dict) -> Optional[tuple[str, int]]:
+    return max(d.items(), key=lambda x: x[1]) if d else None
+
+
 def _focus(card: dict) -> str:
+    """カードの大きな見出し。短く、普通の言葉で。"""
     if card["frames"]:
-        return f"「{card['frames'][0]['name']}」の視点"
-    em = card["emphasis"]
-    if em["title_label"] and em.get("title_cls") not in ("core", None):
-        return "・".join(em["title_label"][:2])
-    return "共通の事実が中心"
+        name = card["frames"][0]["name"]
+        f = FRAME_PLAIN.get(name, name)
+        if name == "地域" and "現地密着" in card["locality"]["tags"]:
+            f = "現地の詳しい情報"
+    elif card["sources"]:
+        f = SOURCE_PLAIN.get(_top(card["sources"])[0], _top(card["sources"])[0])
+    else:
+        em = card["emphasis"]
+        f = "・".join(em["title_label"][:2]) if em["title_label"] and em.get("title_cls") != "core" else "共通の事実が中心"
+    return f"論説｜{f}" if card["opinion_article"] else f
 
 
 def _summary(card: dict) -> str:
-    extra = []
-    if card["counts"]["skirt"]:
-        extra.append(f"独自の記述 {card['counts']['skirt']} 件")
-    if card["counts"]["core_total"]:
-        extra.append(f"共通の事実 {card['counts']['core']}/{card['counts']['core_total']} 件に言及")
+    """カードの説明。短い文を大事な順に（カードでは最初の 2 行だけ見える）。"""
+    parts = []
+    em = card["emphasis"]
+    if em["title_label"]:
+        lab = "・".join(em["title_label"][:2])
+        kind = {"core": "共通の事実", "partial": "一部の社と共通の論点"}.get(em.get("title_cls"), "独自の論点")
+        parts.append(f"見出しは{kind}「{lab}」。")
+    top = _top(card["sources"])
+    if top:
+        parts.append(f"{SOURCE_PLAIN.get(top[0], top[0])}を引用（{top[1]}件）。")
+    if card["locality"]["tags"]:
+        tag = _top(card["locality"]["tags"])[0]
+        parts.append("自社の地域への影響に触れる。" if tag == "地元への波及" else "現地の詳しい情報を加える。")
     if card["opinion_ratio"]:
-        extra.append(f"独自部分の意見の割合 {round(card['opinion_ratio'] * 100)}%")
-    if card["locality"]["evidence"]:
-        extra.append("地元の手がかり: " + "、".join(card["locality"]["evidence"][:3]))
-    return card["summary"] + (" " + "／".join(extra) + "。" if extra else "")
+        parts.append(f"独自部分の{round(card['opinion_ratio'] * 100)}%が意見。")
+    c = card["counts"]
+    nums = []
+    if c["core_total"]:
+        nums.append(f"共通の事実 {c['core']}/{c['core_total']}")
+    nums.append(f"独自の記述 {c['skirt']}件")
+    parts.append("、".join(nums) + "。")
+    return "".join(parts)
 
 
 def to_shell(
