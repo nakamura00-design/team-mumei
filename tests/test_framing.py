@@ -95,3 +95,8 @@ def test_attribution_more_patterns():
 def test_attribution_ignores_modifier_verbs():
     # 「指摘する声が出ている」は誰かの発言の引用ではない
     assert attribution.extract("町の避難指示は遅かったとして、対応の遅れを指摘する声が出ている。") == []
+
+
+def test_generic_word_is_not_responsibility_frame():
+    f = featurize(0, "a", KYODO, "少子化対策として現金給付を盛り込んだ。", [])
+    assert "責任" not in f.frames

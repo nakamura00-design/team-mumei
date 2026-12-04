@@ -40,8 +40,10 @@ class Sentence:
     vid: str
     pos: int             # 記事内の位置。見出しは -1
     role: str            # "title" | "lead" | "body"
-    text: str
+    text: str            # 対応付けの単位（長い文は読点で分けた節）
     norm: str
+    full: str = ""       # 節の元になった文全体（フレーミングはこちらで判定する）
+    clause: int = 0      # 文の中の節の番号
 
 
 @dataclass

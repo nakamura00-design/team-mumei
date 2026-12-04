@@ -86,7 +86,8 @@ def test_output_has_no_article_body():
 def test_merge_chunks_drops_near_duplicates():
     a = "昨年11月の首相の答弁を機に、中国は政権の安保政策に強く反発を続けている。"
     b = "中国は、昨年11月の首相の答弁を機に、政権の安保政策に強く反発を続けている。"
-    assert merge_chunks([a, b]) == a
+    # 言い回しだけ違うチャンクは 1 つにまとめる（長いほうを残す）
+    assert merge_chunks([a, b]) == max(a, b, key=len)
 
 
 def test_coherence_warnings_for_mixed_events():
@@ -100,3 +101,36 @@ def test_coherence_warnings_for_mixed_events():
     assert any("掲載日" in w for w in r["warnings"])
     assert any("共通の事実" in w for w in r["warnings"])
     assert analyze_articles(sample_articles(), embedder=CharNgramEmbedder())["warnings"] == []
+
+
+def test_merge_chunks_keeps_longer_superset():
+    # 短いチャンクを丸ごと含む長いチャンクが後から来たら、長いほうを残す
+    short = "見出しの説明\n架空テレビが30日、放送された。"
+    long = short + "出演者は「心配だ」と話した。"
+    assert merge_chunks([short, long]).endswith("「心配だ」と話した。")
+
+
+def test_split_sentences_by_newline_and_dedupe():
+    text = "写真説明のキャプション\n本文の一文目です。本文の二文目です。\n写真説明のキャプション"
+    assert split_sentences(text) == ["写真説明のキャプション", "本文の一文目です。", "本文の二文目です。"]
+
+
+def test_split_clauses():
+    from mumei.pipeline.segment import split_clauses
+
+    s = "架空テレビ系の番組が30日、放送され、架空党の戦略本部が、第3子以降に給付する対策の提言をまとめたことについて、意見が交わされた。"
+    cs = split_clauses(s)
+    assert "".join(cs) == s and len(cs) >= 2
+    assert all(len(c) >= 15 for c in cs[:-1])
+    # 「」の中の読点では分けない
+    assert split_clauses("男性は「怖かった、本当に怖かった、もう嫌だ」と話した。") == ["男性は「怖かった、本当に怖かった、もう嫌だ」と話した。"]
+
+
+def test_drop_date_outliers():
+    from mumei.analyze import drop_date_outliers
+
+    arts = sample_articles()[:3]
+    arts[0].pub = "2021-01-01T00:00:00Z"
+    keep, notes = drop_date_outliers(arts)
+    assert len(keep) == 2 and len(notes) == 1 and "外しました" in notes[0]
+    assert drop_date_outliers(sample_articles())[1] == []

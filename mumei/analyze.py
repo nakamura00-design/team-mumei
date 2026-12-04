@@ -21,8 +21,29 @@ from .pipeline.syndication import assign_voices
 from .pipeline.units import UnitConfig, apply_guards, build_units
 
 
+def drop_date_outliers(articles: list[Article]) -> tuple[list[Article], list[str]]:
+    """掲載日が他の記事（中央値）から MAX_DAY_SPREAD 日以上離れた記事を比較から外す（3 本以上のときだけ）。"""
+    dated = [(a, _parse_dt(a.pub)) for a in articles]
+    ds = sorted(d for _, d in dated if d)
+    if len(articles) < 3 or len(ds) < 3:
+        return articles, []
+    median = ds[len(ds) // 2]
+    keep, notes = [], []
+    for a, d in dated:
+        if d and abs((d - median).days) > MAX_DAY_SPREAD:
+            notes.append(
+                f"{dicts.holder_name(a.hid, a.source)}の記事（{d:%Y-%m-%d}）は、他の記事と掲載日が離れているため比較から外しました。"
+            )
+        else:
+            keep.append(a)
+    if len(keep) < 2:
+        return articles, []
+    return keep, notes
+
+
 def analyze_articles(articles: list[Article], embedder: Optional[Embedder] = None, debug: bool = False) -> dict:
     emb = embedder or get_embedder()
+    articles, dropped = drop_date_outliers(articles)
     synd = assign_voices(articles)
     sents = segment(articles)
     body = [s for s in sents if s.role != "title"]
@@ -39,13 +60,22 @@ def analyze_articles(articles: list[Article], embedder: Optional[Embedder] = Non
     by_sid = {s.sid: s for s in body}
     core_texts = [by_sid[m].text for fu in fus if fu.cls == "core" for m in fu.members]
     event_prefs = locality.event_regions(core_texts or [s.text for s in body])
-    feats = {s.sid: frames.featurize(s.sid, s.aid, s.hid, s.text, event_prefs) for s in body}
+    # フレーミングは文全体で判定する（話者と述語が別の節に分かれるため）。
+    # 1 文につき代表の節を 1 つ選ぶ: その文の節に独自（スカート）のものがあればそれを代表にする
+    cls_of = {m: fu.cls for fu in fus for m in fu.members}
+    rep: dict[tuple, int] = {}
+    for s in body:
+        key = (s.aid, s.pos)
+        if key not in rep or (cls_of.get(s.sid, "").startswith("skirt") and not cls_of.get(rep[key], "").startswith("skirt")):
+            rep[key] = s.sid
+    feats = {sid: frames.featurize(sid, by_sid[sid].aid, by_sid[sid].hid, by_sid[sid].full or by_sid[sid].text, event_prefs)
+             for sid in rep.values()}
     sal = salience.compute(articles, sents, fus, E)
     cards = profile.build_cards(articles, fus, feats, sal)
     contrasts = profile.build_contrasts(cards)
 
     name_of = {a.aid: dicts.holder_name(a.hid, a.source) for a in articles}
-    warnings = check_coherence(articles, fus, edges)
+    warnings = dropped + check_coherence(articles, fus, edges)
     result = {
         "warnings": warnings,
         "meta": {
@@ -92,7 +122,8 @@ def analyze_articles(articles: list[Article], embedder: Optional[Embedder] = Non
     if debug:
         result["debug"] = {
             "sentences": [
-                {"sid": s.sid, "aid": s.aid, "pos": s.pos, "role": s.role, "text": s.text} for s in sents
+                {"sid": s.sid, "aid": s.aid, "pos": s.pos, "clause": s.clause, "role": s.role, "text": s.text}
+                for s in sents
             ],
             "fu_members": {fu.fid: fu.members for fu in fus},
             "edges": [

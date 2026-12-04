@@ -58,8 +58,9 @@ class CharNgramEmbedder:
     """入力文だけで TF-IDF を学習する簡易埋め込み。言い換えには弱いが、モデルなしで動く。"""
 
     name = "char-ngram"
-    floor_hi = 0.30
-    floor_lo = 0.20
+    # 文字 n-gram は言い換えに弱く値が低めに出るので、下限も低くする（相互最近傍で誤対応を抑える）
+    floor_hi = 0.25
+    floor_lo = 0.18
     floor_topic = 0.18
 
     def __init__(self, ngram_range: tuple[int, int] = (2, 3)):

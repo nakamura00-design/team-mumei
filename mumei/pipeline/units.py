@@ -72,7 +72,7 @@ def _label_shared(texts: list[str], k: int = 6) -> list[str]:
 
 def _label_distinct(text: str, df: Counter, n_docs: int, k: int = 4) -> list[str]:
     nouns = list(dict.fromkeys(content_words(text, nouns_only=True)))
-    ws = nouns if len(nouns) >= 2 else list(dict.fromkeys(content_words(text)))
+    ws = nouns if nouns else list(dict.fromkeys(content_words(text)))
     ws.sort(key=lambda w: -math.log((n_docs + 1) / (df[w] + 1)))
     return ws[:k]
 
@@ -156,7 +156,12 @@ def build_topics(fus: list[FactUnit], E: np.ndarray, tau: float, by_sid: dict[in
         groups[bi] += groups.pop(bj)
 
     # c-TF-IDF でラベルを付ける
-    docs = [[w for f in g for m in fus[f].members for w in content_words(by_sid[m].text)] for g in groups]
+    # ラベルは名詞を優先（動詞が混ざると「以降・出産・つく」のように読みにくい）
+    def words(text: str) -> list[str]:
+        ns = content_words(text, nouns_only=True)
+        return ns if ns else content_words(text)
+
+    docs = [[w for f in g for m in fus[f].members for w in words(by_sid[m].text)] for g in groups]
     tf = [Counter(d) for d in docs]
     total = Counter(w for d in docs for w in d)
     avg = (sum(len(d) for d in docs) / len(docs)) or 1.0

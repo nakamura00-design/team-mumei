@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections import defaultdict
 from typing import Optional
 
@@ -14,6 +15,15 @@ MIN_OVERLAP = 8
 # 転載検出（5-gram）より言い換えに強い 3-gram で見る
 NEAR_DUP = 0.7
 NEAR_DUP_N = 3
+
+
+URL_RE = re.compile(r"https?://\S+")
+
+
+def normalize_keep_lines(text: str) -> str:
+    """改行（段落・写真説明の区切り）は残して正規化する。本文に紛れ込んだ URL は除く。"""
+    lines = [normalize(URL_RE.sub(" ", line)) for line in text.splitlines()]
+    return "\n".join(line for line in lines if line)
 
 
 def _overlap(a: str, b: str) -> int:
@@ -29,14 +39,18 @@ def merge_chunks(texts: list[str]) -> str:
     """順序情報のないチャンク列を、重なりを手がかりに 1 本の本文につなぐ。"""
     parts: list[str] = []
     for t in texts:
-        t = normalize(t)
+        t = normalize_keep_lines(t)
         if not t:
             continue
         if any(t in p for p in parts):
             continue
-        if any(containment(t, p, NEAR_DUP_N) >= NEAR_DUP for p in parts):
-            continue
         parts = [p for p in parts if p not in t]
+        # ほぼ同じ内容のチャンクがあれば、長いほうを残す（短いほうに含まれない続きを捨てないため）
+        dup = [p for p in parts if containment(t, p, NEAR_DUP_N) >= NEAR_DUP]
+        if dup:
+            longest = max(dup + [t], key=len)
+            parts = [p for p in parts if p not in dup] + [longest]
+            continue
         parts.append(t)
     # 貪欲に重なりの大きい組からつなぐ
     while len(parts) > 1:
@@ -52,7 +66,7 @@ def merge_chunks(texts: list[str]) -> str:
             break
         merged = parts[i] + parts[j][k:]
         parts = [p for n, p in enumerate(parts) if n not in (i, j)] + [merged]
-    return "".join(parts)
+    return "\n".join(parts)
 
 
 def _aid(hid: str, url: str, title: str) -> str:
