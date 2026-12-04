@@ -58,6 +58,8 @@ def numbers(text: str) -> dict[str, set[float]]:
 
 NEG_NORMS = {"ない", "無い", "ず", "ぬ", "ん"}
 NEG_WORDS = ("否定", "なかった", "ません", "見送", "否認")
+# 形は否定でも意味は否定ではない言い回し（食い違いの誤検出を防ぐ）
+NOT_NEG = ("否めない", "ざるを得ない", "ざるをえない", "かもしれない", "に違いない", "しかない", "ほかない", "欠かせない", "かねない")
 
 
 def _strip_quotes(text: str) -> str:
@@ -67,6 +69,8 @@ def _strip_quotes(text: str) -> str:
 def has_final_negation(text: str) -> bool:
     t = _strip_quotes(normalize(text)).rstrip("。．.！!？?")
     tail = t[-14:]
+    for w in NOT_NEG:
+        tail = tail.replace(w, "")
     if any(w in tail for w in NEG_WORDS):
         return True
     toks = tokenize(tail)

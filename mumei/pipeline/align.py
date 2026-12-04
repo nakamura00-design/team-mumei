@@ -20,6 +20,9 @@ import numpy as np
 from ..models import Edge, Sentence
 
 
+AUTO_RANGE = 0.04
+
+
 @dataclass
 class AlignConfig:
     k: int = 3
@@ -51,11 +54,28 @@ def align(sents: list[Sentence], E: np.ndarray, cfg: AlignConfig) -> tuple[list[
     for a, b in combinations(by_article, 2):
         if vid_of[a] != vid_of[b]:
             cross.append(S[np.ix_(by_article[a], by_article[b])].ravel())
-    if cross:
+    # 自動しきい値: 同じ記事の中の単位どうしは「同じ話題の別の事実」なので、
+    # 各単位と同じ記事内で最も近い単位との類似度の 75 パーセンタイル + 0.02 を「別の事実」の上限とみなす。
+    # 記事の中で同じ事実を言い直すことがあるので、上位側は使わない。
+    # 安全のため [floor_hi - AUTO_RANGE, floor_hi + cap] に収める（手で決めた値より上げすぎない）。
+    within = []
+    for ids in by_article.values():
+        if len(ids) >= 2:
+            sub = S[np.ix_(ids, ids)].copy()
+            np.fill_diagonal(sub, -1.0)
+            within.extend(sub.max(axis=1).tolist())
+    method = "auto"
+    if len(within) >= 5:
+        null = float(np.percentile(within, 75))
+        tau_hi = float(np.clip(null + 0.02, cfg.floor_hi - AUTO_RANGE, cfg.floor_hi + cfg.cap))
+        tau_lo = tau_hi - (cfg.floor_hi - cfg.floor_lo)
+    elif cross:
+        method = "percentile"
         allv = np.concatenate(cross)
         tau_hi = float(np.clip(np.percentile(allv, cfg.p_hi), cfg.floor_hi, cfg.floor_hi + cfg.cap))
         tau_lo = float(np.clip(np.percentile(allv, cfg.p_lo), cfg.floor_lo, cfg.floor_lo + cfg.cap))
     else:
+        method = "floor"
         tau_hi, tau_lo = cfg.floor_hi, cfg.floor_lo
     tau_lo = min(tau_lo, tau_hi)
 
@@ -76,4 +96,4 @@ def align(sents: list[Sentence], E: np.ndarray, cfg: AlignConfig) -> tuple[list[
                 edges.append(Edge(A[ii], B[jj], cos, c, "strong"))
             elif cos >= tau_lo:
                 edges.append(Edge(A[ii], B[jj], cos, c, "grey"))
-    return edges, {"tau_hi": round(tau_hi, 4), "tau_lo": round(tau_lo, 4)}
+    return edges, {"tau_hi": round(tau_hi, 4), "tau_lo": round(tau_lo, 4), "method": method}

@@ -134,3 +134,9 @@ def test_drop_date_outliers():
     keep, notes = drop_date_outliers(arts)
     assert len(keep) == 2 and len(notes) == 1 and "外しました" in notes[0]
     assert drop_date_outliers(sample_articles())[1] == []
+
+
+def test_negation_idioms_are_not_negation():
+    assert not has_final_negation("判断の遅れは否めない。")
+    assert not has_final_negation("見直しは欠かせない。")
+    assert has_final_negation("被害は確認されていない。")
