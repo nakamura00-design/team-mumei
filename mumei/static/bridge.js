@@ -70,6 +70,17 @@
     e.target.value = "";
   });
 
+  // 並び順: 「各社の焦点」を「どの社が、どの論点を取り上げた？」の上に出す。
+  // shell は操作のたびに #result を描き直すので、描き直されるたびに入れ替える
+  function reorder() {
+    const topics = result.querySelector('section[aria-labelledby="h-topics"]');
+    const cards = result.querySelector('section[aria-labelledby="h-cards"]');
+    if (topics && cards && (topics.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+      result.insertBefore(cards, topics);
+    }
+  }
+  new MutationObserver(reorder).observe(result, { childList: true });
+
   NC.onSearch = ({ query, period, outlets }) => {
     const p = new URLSearchParams({ q: query, from: period.from, to: period.to, outlets: String(outlets) });
     load(`/api/compare?${p}`, "記事を検索して、各社の記述を突き合わせています…");
