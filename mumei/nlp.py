@@ -35,7 +35,11 @@ class Token:
 
 @lru_cache(maxsize=1)
 def _tokenizer():
-    return dictionary.Dictionary().tokenizer(mode=_MODE)
+    d = dictionary.Dictionary()
+    # SudachiPy の新しい版は tokenizer()、古い版は create() しかない
+    if hasattr(d, "tokenizer"):
+        return d.tokenizer(mode=_MODE)
+    return d.create(_MODE)
 
 
 def normalize(text: str) -> str:
