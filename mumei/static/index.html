@@ -84,7 +84,9 @@ async function run(url) {
   $("#out").innerHTML = "";
   try {
     const res = await fetch(url);
-    const d = await res.json();
+    const text = await res.text();
+    let d;
+    try { d = JSON.parse(text); } catch { throw new Error(`${res.status} ${text.slice(0, 200)}`); }
     if (!res.ok) throw new Error(d.detail || res.status);
     render(d);
     $("#status").textContent = `${d.meta.n_articles} 記事 / 独立した情報源 ${d.meta.n_voices}`;

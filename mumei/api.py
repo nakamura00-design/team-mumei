@@ -14,9 +14,13 @@ import os
 from pathlib import Path
 from typing import Optional
 
+import logging
+import traceback
+
+import httpx
 import yaml
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse
 
 from .analyze import analyze_articles, analyze_event
 from .demo_data import sample_articles
@@ -40,6 +44,14 @@ def _load_dotenv() -> None:
 _load_dotenv()
 app = FastAPI(title="team-mumei")
 client = GaranaiClient()
+log = logging.getLogger("mumei")
+
+
+@app.exception_handler(Exception)
+async def _unhandled(request: Request, exc: Exception):
+    """想定外のエラーも JSON で返し、画面に原因を出す（詳細はターミナルに出る）。"""
+    log.error("unhandled error on %s\n%s", request.url.path, traceback.format_exc())
+    return JSONResponse(status_code=500, content={"detail": f"{type(exc).__name__}: {exc}"})
 
 
 def _events() -> list[dict]:
@@ -75,6 +87,9 @@ def analyze(
         return analyze_event(queries, since=si, until=un, client=client, max_articles=max_articles)
     except GaranaiError as e:
         raise HTTPException(502, str(e))
+    except httpx.HTTPError as e:
+        # 接続できない・タイムアウトなど（GARANAI_API_BASE の誤りが多い）
+        raise HTTPException(502, f"GaranAI に接続できません（{type(e).__name__}）。.env の GARANAI_API_BASE を確認してください")
 
 
 @app.get("/api/demo")
