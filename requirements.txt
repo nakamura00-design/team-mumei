@@ -3,4 +3,5 @@ requests
 python-dotenv
 anthropic
 openai
+google-genai
 pytest
