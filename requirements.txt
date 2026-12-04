@@ -4,3 +4,13 @@ python-dotenv
 anthropic
 openai
 pytest
+# --- mumei（コア/スカート分析・FastAPI 版） ---
+numpy
+scikit-learn
+sudachipy
+sudachidict_core
+pyyaml
+httpx
+fastapi
+uvicorn
+# ruri-v3 を使う場合は次の行も入れる: pip install sentence-transformers "transformers>=4.48" torch

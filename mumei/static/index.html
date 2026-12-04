@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>team-mumei｜ひとつの出来事、いくつもの視点</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --panel: #ffffff; --ink: #1d1d1b; --sub: #6b6a64; --line: #e3e1da;
+    --core: #2f5d8a; --partial: #7ba0c4; --cand: #e0b45c; --skirt: #c8553d; --warn: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; line-height: 1.6; }
+  header { padding: 28px 32px 12px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .02em; }
+  .lead { color: var(--sub); margin: 0; font-size: 14px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 32px 16px; align-items: center; }
+  select, input, button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  button { background: var(--ink); color: #fff; border-color: var(--ink); cursor: pointer; }
+  button.ghost { background: #fff; color: var(--ink); }
+  main { padding: 0 32px 48px; display: grid; gap: 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--sub); margin-bottom: 10px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .c-core { background: var(--core); } .c-partial { background: var(--partial); }
+  .c-skirt_candidate { background: var(--cand); } .c-skirt { background: var(--skirt); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: top; text-align: left; }
+  th { font-weight: 600; color: var(--sub); font-size: 12px; }
+  td.topic { width: 200px; font-weight: 600; }
+  .chip { display: inline-block; padding: 2px 8px; margin: 2px 2px 2px 0; border-radius: 999px; color: #fff; font-size: 12px; white-space: nowrap; }
+  .chip.c-partial { color: #10263b; } .chip.c-skirt_candidate { color: #3d2a00; }
+  .conflict { color: var(--warn); font-weight: 600; }
+  .facts li { margin-bottom: 6px; font-size: 14px; }
+  .badge { font-size: 11px; color: var(--sub); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fcfcfa; }
+  .card h3 { margin: 0 0 2px; font-size: 15px; }
+  .card .kind { font-size: 11px; color: var(--sub); }
+  .card p.summary { font-size: 13px; margin: 8px 0; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 2px 0 6px; }
+  .bar > span { display: block; height: 100%; background: var(--ink); }
+  .kv { font-size: 12px; color: var(--sub); margin: 4px 0; }
+  .kv b { color: var(--ink); font-weight: 600; }
+  a { color: var(--core); }
+  .contrasts li { margin-bottom: 6px; }
+  .muted { color: var(--sub); font-size: 13px; }
+  .note { font-size: 12px; color: var(--sub); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ひとつの出来事、いくつもの視点</h1>
+  <p class="lead">複数の新聞社の記事を突き合わせ、共通の事実（コア）と各社に固有の視点（スカート）を切り分けて見せます。記事の全文は各社のサイトでお読みください。</p>
+</header>
+<div class="controls">
+  <select id="event"></select>
+  <button id="run">分析する</button>
+  <span class="muted">または</span>
+  <input id="q" placeholder="キーワードで分析" size="24">
+  <button id="runq" class="ghost">キーワードで分析</button>
+  <button id="demo" class="ghost">架空のサンプルで試す</button>
+  <span id="status" class="muted"></span>
+</div>
+<main id="out"></main>
+
+<script>
+const CLS = { core: "コア", partial: "部分的に共有", skirt_candidate: "スカート（要確認）", skirt: "スカート" };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function loadEvents() {
+  try {
+    const r = await (await fetch("/api/events")).json();
+    $("#event").innerHTML = r.events.map((e) => `<option value="${esc(e.id)}">${esc(e.title)}</option>`).join("");
+    if (!r.garanai) $("#status").textContent = "GaranAI の認証情報が未設定です（.env）。サンプルで試せます。";
+  } catch { }
+}
+
+async function run(url) {
+  $("#status").textContent = "分析中…";
+  $("#out").innerHTML = "";
+  try {
+    const res = await fetch(url);
+    const text = await res.text();
+    let d;
+    try { d = JSON.parse(text); } catch { throw new Error(`${res.status} ${text.slice(0, 200)}`); }
+    if (!res.ok) throw new Error(d.detail || res.status);
+    render(d);
+    $("#status").textContent = `${d.meta.n_articles} 記事 / 独立した情報源 ${d.meta.n_voices}`;
+  } catch (e) {
+    $("#status").textContent = "エラー: " + e.message;
+  }
+}
+
+function render(d) {
+  const art = Object.fromEntries(d.articles.map((a) => [a.aid, a]));
+  const facts = Object.fromEntries(d.facts.map((f) => [f.fid, f]));
+  const fmtConflict = (c) => c.type === "number"
+    ? c.diffs.map((x) => `${x.a.join("/")}${x.unit} と ${x.b.join("/")}${x.unit}`).join("、") + `（${c.between.join("・")}）`
+    : `否定の有無が異なる（${c.between.join("・")}）`;
+
+  // 1. 比較のまとめ
+  let html = `<section><h2>社ごとの違い（分析結果から自動で作成）</h2><ul class="contrasts">${
+    d.contrasts.map((c) => `<li>${esc(c)}</li>`).join("") || "<li class='muted'>目立った違いは見つかりませんでした</li>"
+  }</ul></section>`;
+
+  // 2. 共通の事実と食い違い
+  const core = d.facts.filter((f) => f.cls === "core" || f.cls === "partial");
+  html += `<section><h2>共通の事実（コア）と食い違い</h2><ul class="facts">${core.map((f) => `
+    <li><span class="dot c-${f.cls}"></span>${esc(f.label.join("・"))}
+      <span class="badge">${CLS[f.cls]}｜${f.support}情報源</span>
+      <span class="badge">${esc(f.names.join("・"))}</span>
+      ${f.conflicts.length ? `<div class="conflict">食い違い: ${esc(fmtConflict(f.conflicts[0]))}</div>` : ""}
+    </li>`).join("")}</ul>
+    ${d.meta.syndication.length ? `<p class="note">共同配信などの転載として 1 つの情報源にまとめた組: ${d.meta.syndication.map((s) => esc(s.a + "・" + s.b)).join("、")}</p>` : ""}
+  </section>`;
+
+  // 3. 論点 × 新聞社のマトリクス
+  html += `<section><h2>論点 × 新聞社</h2>
+    <div class="legend">${Object.entries(CLS).map(([k, v]) => `<span><span class="dot c-${k}"></span>${v}</span>`).join("")}</div>
+    <div style="overflow-x:auto"><table><thead><tr><th>論点</th>${
+      d.matrix.cols.map((aid) => `<th>${esc(art[aid].name)}</th>`).join("")
+    }</tr></thead><tbody>${d.topics.map((t) => `<tr><td class="topic">${esc(t.label.join("・"))}</td>${
+      d.matrix.cols.map((aid) => `<td>${(d.matrix.cells[t.tid]?.[aid] || []).map((c) =>
+        `<span class="chip c-${c.cls}" title="${esc(CLS[c.cls])}">${esc(facts[c.fid].label.slice(0, 3).join("・"))}</span>`).join("")}</td>`).join("")
+    }</tr>`).join("")}</tbody></table></div></section>`;
+
+  // 4. 視点カード
+  html += `<section><h2>各社の視点</h2><div class="cards">${d.cards.map((c) => `
+    <div class="card">
+      <h3>${esc(c.name)}</h3><div class="kind">${esc(c.region.join("・"))}${c.opinion_article ? "｜論説" : ""}</div>
+      <p class="summary">${esc(c.summary)}</p>
+      ${c.frames.map((f) => `<div class="kv">${esc(f.name)} <b>${Math.round(f.share * 100)}%</b>${f.evidence.length ? `（${esc(f.evidence.join("、"))}）` : ""}</div>
+        <div class="bar"><span style="width:${Math.round(f.share * 100)}%"></span></div>`).join("")}
+      <div class="kv">独自部分の情報源: <b>${esc(Object.entries(c.sources).map(([k, v]) => `${k} ${v}`).join("、") || "なし")}</b></div>
+      <div class="kv">意見の割合（独自部分）: <b>${Math.round(c.opinion_ratio * 100)}%</b></div>
+      <div class="kv">コアのカバー: <b>${c.counts.core}/${c.counts.core_total}</b>｜独自: <b>${c.counts.skirt}</b></div>
+      ${c.locality.evidence.length ? `<div class="kv">地元の手がかり: <b>${esc(c.locality.evidence.join("、"))}</b></div>` : ""}
+      <div class="kv" style="margin-top:8px"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title || "元の記事を読む")} ↗</a></div>
+    </div>`).join("")}</div></section>`;
+
+  html += `<p class="note">埋め込み: ${esc(d.meta.embedder)}｜しきい値: ${esc(JSON.stringify(d.meta.thresholds))}｜出来事の地域: ${esc(d.meta.event_regions.join("・"))}</p>`;
+  $("#out").innerHTML = html;
+}
+
+$("#run").onclick = () => $("#event").value && run(`/api/analyze?event=${encodeURIComponent($("#event").value)}`);
+$("#runq").onclick = () => $("#q").value && run(`/api/analyze?q=${encodeURIComponent($("#q").value)}`);
+$("#demo").onclick = () => run("/api/demo");
+loadEvents();
+</script>
+</body>
+</html>

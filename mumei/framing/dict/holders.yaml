@@ -1,0 +1,29 @@
+# コンテンツホルダー（hid）と地域の対応表。
+# region: 都道府県のリスト。全国紙・通信社・専門メディアは [全国]
+# kind: national | regional | wire | sports | business | other
+# 出典: https://api.garanai.net/beta-docs/content-holders/ （提供社が増えたらここに追加する）
+vhcx7syix7o7o7r5l7ogua6ocs: {name: 秋田魁新報, kind: regional, region: [秋田県]}
+w8kq7nkwtnxwc9iol2289uk9n6: {name: TVメタデータ, kind: other, region: [全国]}
+vjb2fer9gik43vilw7i3k1gzjy: {name: 大分合同新聞, kind: regional, region: [大分県]}
+a8rddryo1o9lrzrgs89jzn2ewd: {name: 河北新報, kind: regional, region: [宮城県]}
+ylr8ugrii7yvbk838njxnsl8wn: {name: 共同通信, kind: wire, region: [全国]}
+ojhyakxx2oes1wxdmtlteg4hbo: {name: 京都新聞, kind: regional, region: [京都府, 滋賀県]}
+dgyi1chw07lb1xjsp19ncycgu4: {name: 神戸新聞, kind: regional, region: [兵庫県]}
+swla0ey5afq55dzzjemgj3lc25: {name: Sheage, kind: other, region: [全国]}
+dlcims2wfbuwto96ehnnlj9dbx: {name: 産経新聞, kind: national, region: [全国]}
+uyqyx479ymh8s3dtp3a85zwwlm: {name: 山陽新聞, kind: regional, region: [岡山県]}
+j7itiz1gxqaujmc87yh9wx68ss: {name: 信濃毎日新聞, kind: regional, region: [長野県]}
+sqavhc5v7rg3butw3vtty6jv9m: {name: スポニチ, kind: sports, region: [全国]}
+rqsgov7lk80k6kdt3d0upfnv81: {name: デーリー東北, kind: regional, region: [青森県, 岩手県]}
+v5fw6cmkn5edvr6admzrixpkob: {name: 東奥日報, kind: regional, region: [青森県]}
+l57rdit4706fqaxdc64s92l1ef: {name: 東洋経済オンライン, kind: business, region: [全国]}
+osvc39is2bwkdiuy4orz75d1tl: {name: 徳島新聞, kind: regional, region: [徳島県]}
+oqfqymlzf49oppzjbjf4k867yw: {name: 奈良新聞, kind: regional, region: [奈良県]}
+xj7m7e0ibsz8s93kmcc4spj9uk: {name: 日刊スポーツ, kind: sports, region: [全国]}
+kbox27lvx879wmndox3ztkaksc: {name: 福井新聞, kind: regional, region: [福井県]}
+f1w1slmngjc2dmy4gfix5104s3: {name: 北國新聞, kind: regional, region: [石川県, 富山県]}
+ukeshfzi4btjj6nj2s1yxp8ifi: {name: 毎日新聞, kind: national, region: [全国]}
+lbtqrjekc13rn76sxhbhnfnx78: {name: 南日本新聞, kind: regional, region: [鹿児島県]}
+cl7br6ndmzu1t8x0knh31qfa41: {name: 宮崎日日新聞, kind: regional, region: [宮崎県]}
+ftbga8jl29jyus3contvafcvct: {name: 山梨日日新聞, kind: regional, region: [山梨県]}
+yx776ok8b7igi3rwa7jt30016h: {name: 琉球新報, kind: regional, region: [沖縄県]}

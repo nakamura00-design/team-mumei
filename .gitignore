@@ -4,3 +4,9 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .streamlit/secrets.toml
+*.egg-info/
+.DS_Store
+# GaranAI の取得結果を保存しないこと（蓄積・キャッシュ禁止）
+*.jsonl
+dumps/
+cache/
