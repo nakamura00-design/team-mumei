@@ -78,7 +78,11 @@ def categorize(speaker: str) -> str:
             end = pos + len(k)
             if (end, -rank) > (best[0], -best[1]):
                 best = (end, rank, c["name"])
-    if best[2] == "その他" and (re.search(r"(氏|さん)$", speaker) or any(k == "人名" for _, k in proper_nouns(speaker))):
+    # 人名だけの話者（「山田氏」「山田太郎」）。地名などを人名と誤認しやすいので、短い句に限る
+    if best[2] == "その他" and (
+        re.search(r"(氏|さん)$", speaker)
+        or (len(speaker) <= 8 and "の" not in speaker and any(k == "人名" for _, k in proper_nouns(speaker)))
+    ):
         return _person_only_label()
     return best[2]
 
@@ -113,7 +117,8 @@ def extract(text: str) -> list[SourceResult]:
         out.append(SourceResult(sp, categorize(sp), "中立", None, "according_to"))
     # 4. 間接話法・行為: (話者)は … (発表した / 反発を続けている など)。述語は文末付近にあるものだけ
     if not out:
-        m = re.search(rf"([^。「」、]{{1,20}}?)(?:は|も)、?[^。]*?({vre})[^。]{{0,12}}。?$", nar)
+        # 述語は「〜した」「〜を続けている」「〜。」の形だけ（「指摘する声」のように名詞を修飾する形は除く）
+        m = re.search(rf"([^。「」、]{{1,20}}?)(?:は|も)、?[^。]*?({vre})(?:。?$|し|を)[^。]{{0,10}}。?$", nar)
         if m:
             sp = _clean_speaker(m.group(1))
             out.append(SourceResult(sp, categorize(sp), stance_of(m.group(2)), m.group(2), "indirect"))

@@ -58,7 +58,8 @@ cp .env.example .env                                           # GaranAI の認�
 uvicorn mumei.api:app --reload                                 # http://127.0.0.1:8000
 ```
 
-「架空のサンプルで試す」を押すと GaranAI なしで画面を確認できます。分析する出来事は `config/events.yaml` に書きます。
+画面は `shell/`（デザイン担当の「ニュース比べ読み」の側）をそのまま使っています。
+http://127.0.0.1:8000/?demo=1 で GaranAI なしの架空サンプルを確認できます（旧画面は `/classic`）。分析する出来事は `config/events.yaml` に書きます。
 モデルなしで試すときは `.env` で `MUMEI_EMBEDDER=char`（文字 n-gram の代替。言い換えには弱い）。
 
 - 設計: `docs/architecture.md`

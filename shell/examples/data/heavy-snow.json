@@ -1,0 +1,212 @@
+{
+  "query": "大雪による交通の乱れ",
+  "period": {
+    "from": "2026-11-27",
+    "to": "2026-12-04"
+  },
+  "fetchedAt": "2026-12-04T15:30:00+09:00",
+  "event": {
+    "id": "evt-0002",
+    "title": "大雪で鉄道・高速道路に乱れ、各地で立ち往生"
+  },
+  "oneLine": "どの社も運休や通行止めを伝えた。「その日の足の影響」を追う社と「備えや今後」を追う社に分かれた。",
+  "coreFacts": [
+    "北日本を中心に記録的な大雪",
+    "鉄道の運休と高速道路の通行止め",
+    "週末まで続く見込み"
+  ],
+  "topicSummary": "6社とも、運休や通行止めを伝えた。立ち往生の様子はA社・B社・E社、雪への備えはC社・F社が取り上げた。物流への影響はD社だけが取り上げた。",
+  "outlets": [
+    {
+      "id": "A",
+      "name": "A社",
+      "focus": "その日の交通",
+      "summary": "運休した路線と通行止めの区間を一覧で伝えた。立ち往生した車の様子も伝えた。",
+      "articles": [
+        {
+          "number": 1,
+          "title": "大雪で在来線が終日運休",
+          "publishedAt": "2026-12-03T07:30:00+09:00",
+          "sourceName": "A新聞",
+          "sourceUrl": "https://example.com/a/1"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "B社",
+      "focus": "足止めされた人",
+      "summary": "駅や車の中で足止めされた人の声を中心に伝えた。",
+      "articles": [
+        {
+          "number": 2,
+          "title": "車内で一夜、立ち往生の現場",
+          "publishedAt": "2026-12-03T21:00:00+09:00",
+          "sourceName": "B新聞",
+          "sourceUrl": "https://example.com/b/2"
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "C社",
+      "focus": "雪への備え",
+      "summary": "冬用タイヤやチェーンなど、運転する人の備えを中心に伝えた。",
+      "articles": [
+        {
+          "number": 3,
+          "title": "冬の運転、今すぐできる備え",
+          "publishedAt": "2026-11-29T10:00:00+09:00",
+          "sourceName": "C通信",
+          "sourceUrl": "https://example.com/c/3"
+        },
+        {
+          "number": 4,
+          "title": "大雪、週末まで続く見込み",
+          "publishedAt": "2026-12-04T06:00:00+09:00",
+          "sourceName": "C通信",
+          "sourceUrl": "https://example.com/c/4"
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "D社",
+      "focus": "物流への影響",
+      "summary": "トラック輸送の遅れと、店の品薄を中心に伝えた。",
+      "articles": [
+        {
+          "number": 5,
+          "title": "物流に遅れ、店頭で品薄も",
+          "publishedAt": "2026-12-04T09:00:00+09:00",
+          "sourceName": "D日報",
+          "sourceUrl": null
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "E社",
+      "focus": "道路の状況",
+      "summary": "高速道路の通行止めの区間と、立ち往生がどう起きたかを伝えた。",
+      "articles": [
+        {
+          "number": 6,
+          "title": "高速道路で長い立ち往生",
+          "publishedAt": "2026-12-03T12:00:00+09:00",
+          "sourceName": "E新聞",
+          "sourceUrl": "https://example.com/e/6"
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "F社",
+      "focus": "地域の除雪",
+      "summary": "市町村の除雪の体制と、住民の雪下ろしの注意を伝えた。",
+      "articles": [
+        {
+          "number": 7,
+          "title": "除雪車フル稼働、雪下ろしに注意",
+          "publishedAt": "2026-12-02T16:00:00+09:00",
+          "sourceName": "F新報",
+          "sourceUrl": "https://example.com/f/7"
+        }
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "label": "運休・通行止め",
+      "notes": {
+        "A": {
+          "text": "運休した路線を一覧で",
+          "evidence": [
+            1
+          ]
+        },
+        "B": {
+          "text": "駅での足止めとともに",
+          "evidence": [
+            2
+          ]
+        },
+        "C": {
+          "text": "週末までの見通しとともに",
+          "evidence": [
+            4
+          ]
+        },
+        "D": {
+          "text": "輸送ルートへの影響として",
+          "evidence": [
+            5
+          ]
+        },
+        "E": {
+          "text": "通行止めの区間を地図で",
+          "evidence": [
+            6
+          ]
+        },
+        "F": {
+          "text": "地元の路線の運休",
+          "evidence": [
+            7
+          ]
+        }
+      }
+    },
+    {
+      "label": "立ち往生",
+      "notes": {
+        "A": {
+          "text": "立ち往生した車の様子",
+          "evidence": [
+            1
+          ]
+        },
+        "B": {
+          "text": "車内で一夜を過ごした人の声",
+          "evidence": [
+            2
+          ]
+        },
+        "E": {
+          "text": "立ち往生が起きた流れ",
+          "evidence": [
+            6
+          ]
+        }
+      }
+    },
+    {
+      "label": "雪への備え",
+      "notes": {
+        "C": {
+          "text": "冬用タイヤとチェーン",
+          "evidence": [
+            3
+          ]
+        },
+        "F": {
+          "text": "雪下ろしの注意",
+          "evidence": [
+            7
+          ]
+        }
+      }
+    },
+    {
+      "label": "物流への影響",
+      "notes": {
+        "D": {
+          "text": "トラック輸送の遅れと品薄",
+          "evidence": [
+            5
+          ]
+        }
+      }
+    }
+  ]
+}

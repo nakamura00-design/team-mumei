@@ -7,6 +7,9 @@ SB ハッカソン用。設計の詳細は `docs/architecture.md`。
 このリポジトリには 2 つの実装がある:
 - `news_compare/` + `app.py`: Streamlit の比べ読みアプリ（LLM で各社の焦点をまとめる）
 - `mumei/`: 埋め込み（ruri-v3）とルール・辞書でコア / スカート / フレーミングを分析する FastAPI 版（以下の構成はこちら）
+- `shell/`: 画面の側（デザイン担当が作成）。**このフォルダのファイルは書き換えない**。
+  mumei とは `mumei/shell_adapter.py`（分析結果 → shell のデータ形式）と `mumei/static/bridge.js`（「比べる」→ API → `NewsCompare.render`）でつなぐ。
+  `/` は `shell/index.html` に bridge.js の読み込みだけを差し込んで返す。旧画面は `/classic`
 
 ## GaranAI の利用ルール（最優先。違反するコードは書かない）
 
@@ -46,8 +49,10 @@ mumei/
     frames.py           抽出器5 フレームのスコア
     profile.py          社ごとの視点カードと比較文（テンプレート）
     dict/*.yaml         辞書。ルールの調整はまずここを編集する
-  api.py                FastAPI
-  static/index.html     画面
+  shell_adapter.py      分析結果を shell/ のデータ形式（shell/README.md）に変換
+  api.py                FastAPI（/ と /api/compare が shell 用、/api/analyze と /classic が旧画面用）
+  static/bridge.js      shell と API をつなぐ JS
+  static/index.html     旧画面
 config/events.yaml      決め打ちで分析する出来事
 tests/                  pytest（架空データのみ）
 ```

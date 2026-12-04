@@ -6,7 +6,9 @@ GET /api/events                 決め打ちの出来事の一覧（config/event
 GET /api/analyze?event=<id>     出来事を GaranAI でその場で検索して分析（結果は保存しない）
 GET /api/analyze?q=...&si=&un=  任意のクエリで分析
 GET /api/demo                   架空のサンプル記事で分析（GaranAI を使わない）
-GET /                           画面
+GET /api/compare?q=&from=&to=&outlets=   shell（画面の側）の形式で返す。demo=1 で架空サンプル
+GET /                           画面（shell/index.html に bridge.js を差し込んで返す）
+GET /classic                    旧画面（mumei/static/index.html）
 """
 from __future__ import annotations
 
@@ -20,14 +22,17 @@ import traceback
 import httpx
 import yaml
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from .analyze import analyze_articles, analyze_event
 from .demo_data import sample_articles
 from .garanai import GaranaiClient, GaranaiError
+from .shell_adapter import period_to_range, to_shell
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = Path(__file__).parent / "static"
+SHELL = ROOT / "shell"
 
 
 def _load_dotenv() -> None:
@@ -97,6 +102,47 @@ def demo(debug: bool = False):
     return analyze_articles(sample_articles(), debug=debug)
 
 
-@app.get("/")
+@app.get("/api/compare")
+def compare(
+    q: Optional[str] = None,
+    from_: Optional[str] = Query(None, alias="from"),
+    to: Optional[str] = None,
+    outlets: int = Query(4, ge=2, le=6),
+    demo: bool = False,
+):
+    """shell（画面の側）のデータ形式で返す。"""
+    if demo:
+        res = analyze_articles(sample_articles())
+        return to_shell(res, "【架空】見浦川の氾濫（サンプル）", {"from": "2026-07-04", "to": "2026-07-06"}, max_outlets=outlets)
+    if not q:
+        raise HTTPException(400, "調べたい出来事を入力してください")
+    period = {"from": from_, "to": to} if from_ and to else None
+    si, un = period_to_range(period)
+    try:
+        res = analyze_event([q], since=si, until=un, client=client, max_articles=outlets)
+    except GaranaiError as e:
+        raise HTTPException(502, str(e))
+    except httpx.HTTPError as e:
+        raise HTTPException(502, f"GaranAI に接続できません（{type(e).__name__}）。.env の GARANAI_API_BASE を確認してください")
+    return to_shell(res, q, period, max_outlets=outlets)
+
+
+@app.get("/", response_class=HTMLResponse)
 def index():
+    """shell/index.html はそのまま使い、bridge.js の読み込みだけを差し込む（shell のファイルは書き換えない）。"""
+    html = (SHELL / "index.html").read_text(encoding="utf-8")
+    return html.replace("</body>", '<script src="/bridge.js"></script>\n</body>', 1)
+
+
+@app.get("/bridge.js")
+def bridge():
+    return FileResponse(STATIC / "bridge.js", media_type="text/javascript")
+
+
+@app.get("/classic")
+def classic():
     return FileResponse(STATIC / "index.html")
+
+
+app.mount("/assets", StaticFiles(directory=SHELL / "assets"), name="shell-assets")
+app.mount("/examples", StaticFiles(directory=SHELL / "examples", html=True), name="shell-examples")

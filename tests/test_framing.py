@@ -90,3 +90,8 @@ def test_attribution_more_patterns():
     # 1 文字の語は話者句の末尾だけ（人名の中の「市」を行政と誤らない）
     assert attribution.categorize("高市花子氏") == "個人（肩書なし）"
     assert attribution.categorize("防衛相") == "政府・行政"
+
+
+def test_attribution_ignores_modifier_verbs():
+    # 「指摘する声が出ている」は誰かの発言の引用ではない
+    assert attribution.extract("町の避難指示は遅かったとして、対応の遅れを指摘する声が出ている。") == []
